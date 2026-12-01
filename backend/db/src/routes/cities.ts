@@ -16,7 +16,7 @@ router.get('/', async (_req, res) => {
         const areaNames = areas.filter((a) => a.status === 'active').map((a) => a.areaName);
 
         let fallbackCount = 0;
-        if (areaNames.length === 0 && city.pinCode) {
+        if (areas.length === 0 && city.pinCode) {
           try {
             const parsed = JSON.parse(city.pinCode);
             if (Array.isArray(parsed)) {
@@ -30,8 +30,8 @@ router.get('/', async (_req, res) => {
 
         return {
           ...city,
-          areas: areaNames.length > 0 ? areaNames : undefined,
-          areaCount: areaNames.length > 0 ? areaNames.length : fallbackCount
+          areas: areas.length > 0 ? areaNames : undefined,
+          areaCount: areas.length > 0 ? areaNames.length : fallbackCount
         };
       })
     );
@@ -76,10 +76,9 @@ router.get('/by-name/:name', async (req, res) => {
 
     const city = rows[0];
 
-    let areas: string[] = (await getCityAreas(String(city.id)))
-      .filter((a) => a.status === 'active')
-      .map((a) => a.areaName);
-    if (areas.length === 0) {
+    const cityAreas = await getCityAreas(String(city.id));
+    let areas: string[] = cityAreas.filter((a) => a.status === 'active').map((a) => a.areaName);
+    if (cityAreas.length === 0) {
       try {
         const parsed = JSON.parse(city.pinCode);
         areas = Array.isArray(parsed) ? parsed.map((a: any) => a.areaName) : [city.pinCode];
