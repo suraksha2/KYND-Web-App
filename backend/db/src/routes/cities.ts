@@ -13,10 +13,10 @@ router.get('/', async (_req, res) => {
     const citiesWithAreas = await Promise.all(
       cities.map(async (city: any) => {
         const areas = await getCityAreas(city.id);
-        const areaNames = areas.map((a: any) => a.areaName);
+        const areaNames = areas.filter((a) => a.status === 'active').map((a) => a.areaName);
 
         let fallbackCount = 0;
-        if (areaNames.length === 0 && city.pinCode) {
+        if (areas.length === 0 && city.pinCode) {
           try {
             const parsed = JSON.parse(city.pinCode);
             if (Array.isArray(parsed)) {
@@ -30,8 +30,8 @@ router.get('/', async (_req, res) => {
 
         return {
           ...city,
-          areas: areaNames.length > 0 ? areaNames : undefined,
-          areaCount: areaNames.length > 0 ? areaNames.length : fallbackCount
+          areas: areas.length > 0 ? areaNames : undefined,
+          areaCount: areas.length > 0 ? areaNames.length : fallbackCount
         };
       })
     );
@@ -76,17 +76,15 @@ router.get('/by-name/:name', async (req, res) => {
 
     const city = rows[0];
 
-    // Parse pinCode to get areas
-    let areas: string[] = [];
-    try {
-      const parsed = JSON.parse(city.pinCode);
-      if (Array.isArray(parsed)) {
-        areas = parsed.map((a: any) => a.areaName);
-      } else {
+    const cityAreas = await getCityAreas(String(city.id));
+    let areas: string[] = cityAreas.filter((a) => a.status === 'active').map((a) => a.areaName);
+    if (cityAreas.length === 0) {
+      try {
+        const parsed = JSON.parse(city.pinCode);
+        areas = Array.isArray(parsed) ? parsed.map((a: any) => a.areaName) : [city.pinCode];
+      } catch {
         areas = [city.pinCode];
       }
-    } catch {
-      areas = [city.pinCode];
     }
 
     return res.status(200).json({
