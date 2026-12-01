@@ -76,17 +76,14 @@ router.get('/by-name/:name', async (req, res) => {
 
     const city = rows[0];
 
-    // Parse pinCode to get areas
-    let areas: string[] = [];
-    try {
-      const parsed = JSON.parse(city.pinCode);
-      if (Array.isArray(parsed)) {
-        areas = parsed.map((a: any) => a.areaName);
-      } else {
+    let areas: string[] = (await getCityAreas(String(city.id))).map((a) => a.areaName);
+    if (areas.length === 0) {
+      try {
+        const parsed = JSON.parse(city.pinCode);
+        areas = Array.isArray(parsed) ? parsed.map((a: any) => a.areaName) : [city.pinCode];
+      } catch {
         areas = [city.pinCode];
       }
-    } catch {
-      areas = [city.pinCode];
     }
 
     return res.status(200).json({
